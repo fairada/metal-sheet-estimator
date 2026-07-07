@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#1a2639">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="แผ่นโลหะ">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📐</text></svg>">
+  
+  <title>คำนวณประมาณการแผ่นโลหะ | Metal Sheet Estimator</title>
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="data:application/json,{
+    'name': 'คำนวณแผ่นโลหะ',
+    'short_name': 'แผ่นโลหะ',
+    'description': 'เครื่องคำนวณประมาณการแผ่นโลหะ',
+    'start_url': '.',
+    'display': 'standalone',
+    'background_color': '#1a2639',
+    'theme_color': '#1a2639',
+    'icons': []
+  }">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Sarabun', 'Prompt', 'Kanit', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    body {
+      background: linear-gradient(145deg, #1a2639 0%, #0d1b2a 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .app-card {
+      max-width: 600px;
+      width: 100%;
+      background: #f4f6fc;
+      border-radius: 36px;
+      box-shadow: 0 30px 50px rgba(0,0,0,0.3), 0 10px 25px rgba(0,20,40,0.5);
+      padding: 24px 20px 30px;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #0b1e33;
+      text-align: center;
+      margin-bottom: 6px;
+      letter-spacing: -0.3px;
+    }
+    .subtitle {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 24px;
+      font-weight: 500;
+      font-size: 0.95rem;
+      border-bottom: 2px dashed #a0b9ce;
+      padding-bottom: 12px;
+    }
+    .material-selector {
+      margin-bottom: 24px;
+    }
+    label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1e2b3c;
+      display: block;
+      margin-bottom: 6px;
+      letter-spacing: 0.3px;
+    }
+    select {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 20px;
+      border: 2px solid #3a5a7c;
+      background: white;
+      font-size: 1rem;
+      font-weight: 500;
+      color: #0a1a2b;
+      background-color: #ffffff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      cursor: pointer;
+      appearance: auto;
+      -webkit-appearance: menulist;
+    }
+    select:focus {
+      outline: none;
+      border-color: #1e4a6b;
+      box-shadow: 0 0 0 3px rgba(30,74,107,0.2);
+    }
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 20px;
+      border: 1px solid #ccdbe9;
+      background: white;
+      font-size: 1rem;
+      font-weight: 500;
+      color: #0a1a2b;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+      text-align: right;
+      font-weight: 600;
+    }
+    .input-group {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .input-item {
+      flex: 1 1 45%;
+      min-width: 120px;
+      margin-bottom: 8px;
+    }
+    .input-full {
+      flex: 1 1 100%;
+      margin-bottom: 8px;
+    }
+    .mode-switch {
+      display: flex;
+      background: #e6edf6;
+      border-radius: 40px;
+      padding: 6px;
+      margin: 18px 0 22px;
+      gap: 6px;
+    }
+    .mode-btn {
+      flex: 1;
+      text-align: center;
+      padding: 12px 8px;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: transparent;
+      border: none;
+      color: #2c3e50;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .mode-btn.active {
+      background: white;
+      box-shadow: 0 6px 16px rgba(0,32,64,0.15);
+      color: #0b2b4a;
+      font-weight: 700;
+    }
+    .result-box {
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 22px 16px;
+      margin: 20px 0 16px;
+      box-shadow: 0 12px 22px rgba(0,20,40,0.12);
+      border: 1px solid #dce5f0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .estimate-display {
+      font-size: 2.4rem;
+      font-weight: 700;
+      color: #003153;
+    }
+    .unit {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: #4a627a;
+      margin-left: 4px;
+    }
+    .weight-display {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #1e4a6b;
+      background: #ecf3fa;
+      padding: 8px 18px;
+      border-radius: 100px;
+    }
+    .small-hint {
+      font-size: 0.8rem;
+      color: #556c82;
+      margin-top: 6px;
+    }
+    button {
+      background: linear-gradient(135deg, #132c42, #1a3752);
+      border: none;
+      color: white;
+      font-weight: 700;
+      font-size: 1.05rem;
+      padding: 16px 24px;
+      border-radius: 30px;
+      width: 100%;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(8, 25, 45, 0.35);
+      margin-top: 6px;
+      touch-action: manipulation;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    .footer-note {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #5a6f84;
+      margin-top: 16px;
+    }
+    .info-text {
+      background: #e8f0fe;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      color: #1e3a5f;
+      border-left: 4px solid #1e4a6b;
+    }
+    .install-banner {
+      background: #1a2639;
+      color: white;
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: none;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .share-btn {
+      background: #4a627a;
+      margin-top: 8px;
+      font-size: 0.9rem;
+      padding: 10px;
+    }
+  </style>
+</head>
+<body>
+<div class="app-card">
+  <div class="install-banner" id="installBanner" onclick="installApp()">
+    📲 แตะที่นี่เพื่อติดตั้งเป็นแอปพลิเคชัน
+  </div>
+  
+  <h1>📐 แผ่นโลหะ ประมาณการ</h1>
+  <div class="subtitle">เลือกวัสดุ • ขนาดแผ่นเต็ม • คำนวณ Estimate</div>
+
+  <!-- Dropdown วัตถุดิบ -->
+  <div class="material-selector">
+    <label for="materialSelect">🔽 ชนิดวัสดุ / ขนาดแผ่นเต็ม</label>
+    <select id="materialSelect"></select>
+  </div>
+
+  <!-- โหมดสลับ -->
+  <div class="mode-switch">
+    <button id="modeEstimateBtn" class="mode-btn active">📏 ขนาด → Estimate</button>
+    <button id="modeWeightBtn" class="mode-btn">⚖️ น้ำหนัก → Estimate</button>
+  </div>
+
+  <!-- ช่องกรอกข้อมูล -->
+  <div id="inputFieldsContainer">
+    <div id="sizeInputGroup">
+      <div class="input-group">
+        <div class="input-item">
+          <label>กว้าง (mm)</label>
+          <input type="number" id="widthInput" placeholder="เช่น 300" value="300" step="any" min="1" inputmode="decimal">
+        </div>
+        <div class="input-item">
+          <label>ยาว (mm)</label>
+          <input type="number" id="lengthInput" placeholder="เช่น 500" value="500" step="any" min="1" inputmode="decimal">
+        </div>
+      </div>
+      <div class="input-item">
+        <label>จำนวนแผ่นที่ใช้</label>
+        <input type="number" id="quantityInput" value="10" min="1" step="1" inputmode="numeric">
+      </div>
+    </div>
+
+    <div id="weightInputGroup" style="display: none;">
+      <div class="info-text">
+        💡 <strong>วิธีการ:</strong> กรอกน้ำหนักรวมของแผ่นโลหะที่ต้องการ ระบบจะคำนวณเป็นจำนวน Estimate (แผ่นเต็ม) โดยอัตโนมัติ
+      </div>
+      <div class="input-full">
+        <label>น้ำหนักรวม (Kg)</label>
+        <input type="number" id="weightKgInput" placeholder="เช่น 50.5" value="15.0" step="any" min="0.01" inputmode="decimal">
+      </div>
+    </div>
+  </div>
+
+  <!-- ผลลัพธ์ -->
+  <div class="result-box">
+    <div>
+      <span style="font-weight:600; color:#2f4858;">📊 Estimate</span>
+      <div><span class="estimate-display" id="estimateValue">0.00</span><span class="unit">แผ่น</span></div>
+    </div>
+    <div class="weight-display" id="weightDisplay">≈ 0.00 kg</div>
+  </div>
+  <button id="calculateBtn">🔄 คำนวณเลย</button>
+  
+  <!-- ปุ่มแชร์ -->
+  <button class="share-btn" onclick="shareApp()" style="background: #4a627a; margin-top: 8px;">
+    📤 แชร์แอปนี้
+  </button>
+  
+  <div class="footer-note">* 1 ฟุต = 304.8 mm • แผ่นเต็ม 4'x8' = 1219.2 x 2438.4 mm</div>
+</div>
+
+<script>
+  // ========== PWA Installation ==========
+  let deferredPrompt;
+  
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('installBanner').style.display = 'block';
+  });
+  
+  function installApp() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then((choiceResult) => {
+        if (choiceResult.outcome === 'accepted') {
+          console.log('User accepted the install prompt');
+        }
+        deferredPrompt = null;
+        document.getElementById('installBanner').style.display = 'none';
+      });
+    }
+  }
+  
+  function shareApp() {
+    if (navigator.share) {
+      navigator.share({
+        title: 'คำนวณประมาณการแผ่นโลหะ',
+        text: 'เครื่องมือคำนวณ Estimate แผ่นโลหะ ใช้งานง่าย!',
+        url: window.location.href
+      }).catch(console.error);
+    } else {
+      // Fallback: คัดลอกลิงก์
+      const url = window.location.href;
+      navigator.clipboard.writeText(url).then(() => {
+        alert('คัดลอกลิงก์แล้ว! สามารถส่งให้เพื่อนได้เลย');
+      });
+    }
+  }
+
+  // ========== Service Worker สำหรับ Offline ==========
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('data:application/javascript,' + encodeURIComponent(`
+        self.addEventListener('install', (event) => {
+          self.skipWaiting();
+        });
+        self.addEventListener('fetch', (event) => {
+          event.respondWith(
+            caches.match(event.request).then((response) => {
+              return response || fetch(event.request);
+            })
+          );
+        });
+      `)).catch(console.log);
+    });
+  }
+
+  // ========== ฐานข้อมูลวัสดุ ==========
+  const materials = [
+    { id:1, name:"เหล็กชุบสังกะสี 0 Spangle 0.5mm (#25) 4'x8'", thickness:0.5, widthFt:4, lengthFt:8, density:7.85 },
+    { id:2, name:"เหล็กชุบสังกะสี 0 Spangle 1mm (#20) 4'x8'", thickness:1.0, widthFt:4, lengthFt:8, density:7.85 },
+    { id:3, name:"เหล็กชุบสังกะสี 0 Spangle 1.2mm (#18) 4'x8'", thickness:1.2, widthFt:4, lengthFt:8, density:7.85 },
+    { id:4, name:"เหล็กชุบสังกะสี 0 Spangle 1.2mm (#18) 4'x10'", thickness:1.2, widthFt:4, lengthFt:10, density:7.85 },
+    { id:5, name:"เหล็กชุบสังกะสี 0 Spangle 1.55mm (#16) 4'x8'", thickness:1.55, widthFt:4, lengthFt:8, density:7.85 },
+    { id:6, name:"เหล็กชุบสังกะสี 0 Spangle 1.55mm (#16) 4'x10'", thickness:1.55, widthFt:4, lengthFt:10, density:7.85 },
+    { id:7, name:"เหล็กชุบสังกะสี 0 Spangle 2mm (#14) 4'x8'", thickness:2.0, widthFt:4, lengthFt:8, density:7.85 },
+    { id:8, name:"เหล็กชุบสังกะสี 0 Spangle 3mm (#11) 4'x8'", thickness:3.0, widthFt:4, lengthFt:8, density:7.85 },
+    { id:9, name:"Aluminium H14 1mm (#20) 4'x8'", thickness:1.0, widthFt:4, lengthFt:8, density:2.71 },
+    { id:10, name:"Aluminium H22 1mm (#20) 4'x10'", thickness:1.0, widthFt:4, lengthFt:10, density:2.71 },
+    { id:11, name:"Aluminium H14 1.2mm (#18) 4'x8'", thickness:1.2, widthFt:4, lengthFt:8, density:2.71 },
+    { id:12, name:"Aluminium H22 1.2mm (#18) 4'x10'", thickness:1.2, widthFt:4, lengthFt:10, density:2.71 },
+    { id:13, name:"Aluminium H14 1.2mm (#18) 5'x10'", thickness:1.2, widthFt:5, lengthFt:10, density:2.71 },
+    { id:14, name:"Aluminium H14 1.55mm (#16) 4'x8'", thickness:1.55, widthFt:4, lengthFt:8, density:2.71 },
+    { id:15, name:"Aluminium H14 1.55mm (#16) 4'x10'", thickness:1.55, widthFt:4, lengthFt:10, density:2.71 },
+    { id:16, name:"Aluminium H14 2mm (#14) 4'x8'", thickness:2.0, widthFt:4, lengthFt:8, density:2.71 },
+    { id:17, name:"Aluminium H14 3mm (#11) 4'x8'", thickness:3.0, widthFt:4, lengthFt:8, density:2.71 },
+    { id:18, name:"สเตนเลส 304 2B 1mm (#20) 4'x8'", thickness:1.0, widthFt:4, lengthFt:8, density:8.0 },
+    { id:19, name:"สเตนเลส 304 2B 1.2mm (#18) 4'x8'", thickness:1.2, widthFt:4, lengthFt:8, density:8.0 },
+    { id:20, name:"สเตนเลส 304 2B 1.55mm (#16) 4'x8'", thickness:1.55, widthFt:4, lengthFt:8, density:8.0 },
+    { id:21, name:"สเตนเลส 304 2B 2mm (#14) 4'x8'", thickness:2.0, widthFt:4, lengthFt:8, density:8.0 },
+    { id:22, name:"สเตนเลส 316 2B 1.2mm (#18) 4'x8'", thickness:1.2, widthFt:4, lengthFt:8, density:8.0 },
+    { id:23, name:"สเตนเลส 316 2B 1.55mm (#16) 4'x8'", thickness:1.55, widthFt:4, lengthFt:8, density:8.0 },
+    { id:24, name:"สเตนเลส 304 Hairline 1.2mm (#18) 4'x8'", thickness:1.2, widthFt:4, lengthFt:8, density:8.0 },
+    { id:25, name:"สเตนเลส 304 Hairline 1.55mm (#16) 4'x8'", thickness:1.55, widthFt:4, lengthFt:8, density:8.0 },
+    { id:26, name:"สเตนเลส 304 Hairline 1mm (#20) 4'x8'", thickness:1.0, widthFt:4, lengthFt:8, density:8.0 },
+    { id:27, name:"เหล็กดำ 5mm 4'x8'", thickness:5.0, widthFt:4, lengthFt:8, density:7.85 }
+  ];
+
+  const FT_TO_MM = 304.8;
+  let currentMode = 'size';
+
+  // DOM elements
+  const materialSelect = document.getElementById('materialSelect');
+  const modeEstimateBtn = document.getElementById('modeEstimateBtn');
+  const modeWeightBtn = document.getElementById('modeWeightBtn');
+  const sizeInputGroup = document.getElementById('sizeInputGroup');
+  const weightInputGroup = document.getElementById('weightInputGroup');
+  const widthInput = document.getElementById('widthInput');
+  const lengthInput = document.getElementById('lengthInput');
+  const quantityInput = document.getElementById('quantityInput');
+  const weightKgInput = document.getElementById('weightKgInput');
+  const estimateValueSpan = document.getElementById('estimateValue');
+  const weightDisplaySpan = document.getElementById('weightDisplay');
+  const calculateBtn = document.getElementById('calculateBtn');
+
+  function populateSelect() {
+    materialSelect.innerHTML = '';
+    for (let i = 0; i < materials.length; i++) {
+      const option = document.createElement('option');
+      option.value = i;
+      option.textContent = materials[i].name;
+      materialSelect.appendChild(option);
+    }
+    if (materials.length > 0) materialSelect.selectedIndex = 0;
+  }
+
+  function getFullSheetAreaMM2(material) {
+    return (material.widthFt * FT_TO_MM) * (material.lengthFt * FT_TO_MM);
+  }
+
+  function getFullSheetWeightKg(material) {
+    const areaM2 = (material.widthFt * FT_TO_MM / 1000) * (material.lengthFt * FT_TO_MM / 1000);
+    return areaM2 * material.thickness * material.density;
+  }
+
+  function computeFromSize() {
+    const idx = parseInt(materialSelect.value, 10);
+    if (isNaN(idx) || idx < 0 || idx >= materials.length) return;
+    
+    const mat = materials[idx];
+    const width = parseFloat(widthInput.value);
+    const length = parseFloat(lengthInput.value);
+    const qty = parseInt(quantityInput.value, 10);
+    
+    if (isNaN(width) || isNaN(length) || isNaN(qty) || width <= 0 || length <= 0 || qty <= 0) {
+      estimateValueSpan.textContent = '0.00';
+      weightDisplaySpan.textContent = '≈ 0.00 kg';
+      return;
+    }
+
+    const pieceArea = width * length;
+    const fullArea = getFullSheetAreaMM2(mat);
+    const totalEstimate = (pieceArea / fullArea) * qty;
+    const totalWeight = totalEstimate * getFullSheetWeightKg(mat);
+
+    estimateValueSpan.textContent = totalEstimate.toFixed(2);
+    weightDisplaySpan.textContent = '≈ ' + totalWeight.toFixed(2) + ' kg';
+  }
+
+  function computeFromWeight() {
+    const idx = parseInt(materialSelect.value, 10);
+    if (isNaN(idx) || idx < 0 || idx >= materials.length) return;
+    
+    const mat = materials[idx];
+    const totalWeightKg = parseFloat(weightKgInput.value);
+    
+    if (isNaN(totalWeightKg) || totalWeightKg <= 0) {
+      estimateValueSpan.textContent = '0.00';
+      weightDisplaySpan.textContent = '≈ 0.00 kg';
+      return;
+    }
+
+    const weightPerFullSheet = getFullSheetWeightKg(mat);
+    const totalEstimate = totalWeightKg / weightPerFullSheet;
+    
+    estimateValueSpan.textContent = totalEstimate.toFixed(2);
+    weightDisplaySpan.textContent = '≈ ' + totalWeightKg.toFixed(2) + ' kg';
+  }
+
+  function calculate() {
+    if (currentMode === 'size') {
+      computeFromSize();
+    } else {
+      computeFromWeight();
+    }
+  }
+
+  function switchMode(mode) {
+    currentMode = mode;
+    if (mode === 'size') {
+      modeEstimateBtn.classList.add('active');
+      modeWeightBtn.classList.remove('active');
+      sizeInputGroup.style.display = 'block';
+      weightInputGroup.style.display = 'none';
+    } else {
+      modeWeightBtn.classList.add('active');
+      modeEstimateBtn.classList.remove('active');
+      sizeInputGroup.style.display = 'none';
+      weightInputGroup.style.display = 'block';
+    }
+    calculate();
+  }
+
+  // Event listeners
+  modeEstimateBtn.addEventListener('click', () => switchMode('size'));
+  modeWeightBtn.addEventListener('click', () => switchMode('weight'));
+  calculateBtn.addEventListener('click', calculate);
+  materialSelect.addEventListener('change', calculate);
+  widthInput.addEventListener('input', () => { if(currentMode === 'size') calculate(); });
+  lengthInput.addEventListener('input', () => { if(currentMode === 'size') calculate(); });
+  quantityInput.addEventListener('input', () => { if(currentMode === 'size') calculate(); });
+  weightKgInput.addEventListener('input', () => { if(currentMode === 'weight') calculate(); });
+
+  // Initialize
+  populateSelect();
+  switchMode('size');
+  calculate();
+</script>
+</body>
+</html>
